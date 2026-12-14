@@ -6,7 +6,7 @@
 An enterprise-oriented financial controls, reconciliation,
 risk monitoring and audit management application.
 
-Developed by Daniel Aquino.
+Developed by Danilo Aquino.
 
 ## Project Overview
 
