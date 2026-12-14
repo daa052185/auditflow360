@@ -1,0 +1,1023 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AuditFlow 360 | Financial Assurance Platform</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+:root {
+    --primary: #176b57;
+    --dark: #123b34;
+    --background: #f1f5f4;
+    --white: #ffffff;
+    --text: #172c29;
+    --border: #dce5e2;
+    --danger: #a33b21;
+}
+
+body {
+    margin: 0;
+    background: var(--background);
+    color: var(--text);
+    font-family: Arial, sans-serif;
+    font-size: 15px;
+}
+
+header {
+    background: var(--dark);
+    color: white;
+    padding: 28px 5%;
+}
+
+header h1 {
+    margin: 0 0 8px;
+    font-size: 32px;
+}
+
+header p {
+    margin: 0;
+    color: #c5e4d9;
+}
+
+main {
+    max-width: 1400px;
+    margin: auto;
+    padding: 24px;
+}
+
+nav {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+}
+
+button {
+    background: var(--primary);
+    color: white;
+    border: 0;
+    border-radius: 7px;
+    padding: 11px 16px;
+    cursor: pointer;
+    font: inherit;
+}
+
+button:hover {
+    background: var(--dark);
+}
+
+section, .tile {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 16px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px;
+}
+
+.tile strong {
+    display: block;
+    font-size: 30px;
+    margin-top: 12px;
+}
+
+.tile {
+    border-top: 4px solid var(--primary);
+}
+
+h2 {
+    margin-top: 0;
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 14px;
+    margin-top: 15px;
+}
+
+td, th {
+    text-align: left;
+    padding: 12px;
+    border-bottom: 1px solid #e3e9e7;
+}
+
+th {
+    background: #edf4f1;
+}
+
+tr:hover {
+    background: #f7faf9;
+}
+
+.scroll {
+    overflow: auto;
+}
+
+small {
+    color: #536a64;
+}
+
+.risk {
+    color: var(--danger);
+    font-weight: bold;
+}
+
+input, select {
+    padding: 9px;
+    border: 1px solid #bccbc6;
+    border-radius: 5px;
+    max-width: 100%;
+}
+
+footer {
+    padding: 24px;
+    text-align: center;
+    color: #536a64;
+    font-size: 13px;
+}
+
+.notice {
+    background: #e4eee9;
+    padding: 14px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+}
+
+#status {
+    color: var(--primary);
+}
+
+@media (max-width: 600px) {
+    main {
+        padding: 12px;
+    }
+
+    nav button {
+        flex: 1 1 45%;
+    }
+
+    header h1 {
+        font-size: 26px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>AuditFlow 360</h1>
+    <p>Financial Intelligence. Stronger Controls. Audit Readiness.</p>
+</header>
+
+<main>
+
+<div class="notice">
+    Enterprise Financial Assurance Platform |
+    Version 1.0 | Demonstration Environment
+</div>
+
+<nav>
+    <button onclick="view('dashboard')">Dashboard</button>
+    <button onclick="view('transactions')">Transactions</button>
+    <button onclick="view('exceptions')">Risk & Exceptions</button>
+    <button onclick="view('reconcile')">Reconciliation</button>
+    <button onclick="view('close')">Month-End Close</button>
+    <button onclick="view('log')">Activity Log</button>
+</nav>
+
+<p id="status" role="status"></p>
+
+<div id="content"></div>
+
+</main>
+
+<footer>
+    <strong>AuditFlow 360</strong><br><br>
+    Developed by Daniel Aquino<br>
+    Enterprise Financial Systems Development Project<br><br>
+    Portfolio Prototype | Synthetic Data Only |
+    Not an Audit Opinion
+</footer>
+
+<script>
+
+// ==========================================
+// APPLICATION STATE
+// ==========================================
+
+const money = n => new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD'
+}).format(n);
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+}[c]));
+
+let rows = [];
+let bank = [];
+let resolved = new Set();
+let logs = [];
+let checks = new Set();
+let page = 'dashboard';
+
+const tasks = [
+    'Reconcile bank accounts',
+    'Review accounts payable',
+    'Review accounts receivable',
+    'Review payroll liabilities',
+    'Review financial exceptions',
+    'Prepare financial statements'
+];
+
+// ==========================================
+// ACTIVITY LOG
+// ==========================================
+
+function log(message) {
+    logs.unshift([
+        new Date().toISOString(),
+        message
+    ]);
+}
+
+// ==========================================
+// GENERATE 10,000 DEMO TRANSACTIONS
+// ==========================================
+
+function demo() {
+
+    rows = Array.from({length: 10000}, (_, i) => ({
+        id: 'GL' + (i + 1),
+
+        date: '2026-12-' +
+            String(i % 28 + 1).padStart(2, '0'),
+
+        vendor: 'Vendor ' + (i % 47 + 1),
+
+        invoice: 'INV' + (i + 1),
+
+        amount: ((i * 137) % 95000 + 500) / 100
+    }));
+
+    // Deliberately inserted financial exceptions
+
+    rows[20] = {
+        ...rows[19],
+        id: 'GL21'
+    };
+
+    rows[40].amount = 15000;
+
+    rows[50].invoice = '';
+
+    // Generate corresponding bank transactions
+
+    bank = rows
+        .filter((r, i) => i !== 20 && i !== 40)
+        .map(r => ({...r}));
+
+    resolved.clear();
+    checks.clear();
+
+    log('Loaded 10,000 synthetic demonstration transactions');
+
+    view(page);
+}
+
+// ==========================================
+// FINANCIAL CONTROLS ENGINE
+// ==========================================
+
+function findings() {
+
+    let seen = new Set();
+    let out = [];
+
+    for (const r of rows) {
+
+        let key = JSON.stringify([
+            r.vendor.trim().toLowerCase(),
+            r.invoice.trim().toLowerCase(),
+            r.amount
+        ]);
+
+        if (r.invoice && seen.has(key)) {
+            out.push({
+                r,
+                type: 'Potential duplicate',
+                risk: 'High'
+            });
+        }
+
+        if (r.invoice) {
+            seen.add(key);
+        }
+
+        if (Math.abs(r.amount) >= 10000) {
+            out.push({
+                r,
+                type: 'Amount threshold exceeded',
+                risk: 'High'
+            });
+        }
+
+        if (!r.invoice.trim()) {
+            out.push({
+                r,
+                type: 'Missing invoice reference',
+                risk: 'Medium'
+            });
+        }
+    }
+
+    return out;
+}
+
+// ==========================================
+// BANK RECONCILIATION ENGINE
+// ==========================================
+
+function matches() {
+
+    let counts = new Map();
+
+    for (const r of bank) {
+
+        let key = JSON.stringify([
+            r.date,
+            r.amount
+        ]);
+
+        counts.set(
+            key,
+            (counts.get(key) || 0) + 1
+        );
+    }
+
+    let unmatched = rows.filter(r => {
+
+        let key = JSON.stringify([
+            r.date,
+            r.amount
+        ]);
+
+        let count = counts.get(key) || 0;
+
+        if (count) {
+            counts.set(key, count - 1);
+            return false;
+        }
+
+        return true;
+    });
+
+    return {
+        unmatched,
+        extra: [...counts.values()]
+            .reduce((a, b) => a + b, 0)
+    };
+}
+
+// ==========================================
+// TABLE GENERATOR
+// ==========================================
+
+function table(headers, data) {
+
+    return '<div class="scroll"><table><thead><tr>' +
+
+        headers.map(x =>
+            '<th>' + esc(x) + '</th>'
+        ).join('') +
+
+        '</tr></thead><tbody>' +
+
+        data.map(r =>
+            '<tr>' +
+
+            r.map(x =>
+                '<td>' + x + '</td>'
+            ).join('') +
+
+            '</tr>'
+        ).join('') +
+
+        '</tbody></table></div>';
+}
+
+function tx(r) {
+
+    return [
+        r.id,
+        r.date,
+        r.vendor,
+        r.invoice,
+        money(r.amount)
+    ].map(esc);
+}
+
+// ==========================================
+// APPLICATION NAVIGATION
+// ==========================================
+
+function view(p) {
+
+    page = p;
+
+    let f = findings();
+    let m = matches();
+
+    let open = f.filter(x =>
+        !resolved.has(x.r.id + x.type)
+    );
+
+    let h = '';
+
+// ==========================================
+// EXECUTIVE DASHBOARD
+// ==========================================
+
+    if (p === 'dashboard') {
+
+        let total = rows.reduce(
+            (sum, r) => sum + r.amount, 0
+        );
+
+        let rate = rows.length
+            ? ((rows.length - m.unmatched.length)
+                / rows.length * 100).toFixed(2) + '%'
+            : '—';
+
+        let duplicateValue = f
+            .filter(x => x.type === 'Potential duplicate')
+            .reduce((a, x) => a + Math.abs(x.r.amount), 0);
+
+        h = '<h2>Executive Financial Dashboard</h2>';
+
+        h += '<div class="grid">' +
+
+            [
+                ['Ledger Transactions', rows.length.toLocaleString()],
+                ['Total Ledger Amount', money(total)],
+                ['Open Exceptions', open.length],
+                ['Reconciliation Rate', rate],
+                ['Potential Duplicate Value', money(duplicateValue)],
+                ['Unmatched Ledger Entries', m.unmatched.length]
+            ].map(([a, b]) =>
+
+                '<div class="tile">' +
+                a +
+                '<strong>' + b + '</strong></div>'
+
+            ).join('') +
+
+            '</div>';
+
+        h += '<section><h2>Internal Control Monitoring</h2>' +
+
+            table(
+                ['Control', 'Open Exceptions'],
+
+                [
+                    'Potential duplicate',
+                    'Amount threshold exceeded',
+                    'Missing invoice reference'
+                ].map(t => [
+                    t,
+                    open.filter(x => x.type === t).length
+                ])
+            ) +
+
+            '<p><small>Rule-based screening, not proof of fraud. ' +
+            'Amount threshold: $10,000.</small></p>' +
+
+            '<button onclick="demo()">Reset Demo Data</button>' +
+
+            '</section>';
+    }
+
+// ==========================================
+// GENERAL LEDGER MANAGEMENT
+// ==========================================
+
+    if (p === 'transactions') {
+
+        h = '<section>' +
+
+            '<h2>General Ledger Transactions</h2>' +
+
+            '<p>Import a CSV file with the following columns: ' +
+            'id, date, vendor, invoice, amount.</p>' +
+
+            '<input type="file" accept=".csv" ' +
+            'onchange="load(this,false)">' +
+
+            ' <button onclick="exportRows()">Export Ledger</button>' +
+
+            '<p>Showing first 100 of ' +
+            rows.length.toLocaleString() +
+            ' transactions.</p>' +
+
+            table(
+                ['ID', 'Date', 'Vendor', 'Invoice', 'Amount'],
+                rows.slice(0, 100).map(tx)
+            ) +
+
+            '</section>';
+    }
+
+// ==========================================
+// FINANCIAL RISK AND EXCEPTIONS
+// ==========================================
+
+    if (p === 'exceptions') {
+
+        h = '<section>' +
+
+            '<h2>Financial Risk & Exception Management</h2>' +
+
+            '<p>Review transactions identified by the ' +
+            'financial controls engine.</p>' +
+
+            '<button onclick="exportFindings()">' +
+            'Export Exception Report</button>' +
+
+            table(
+                ['ID', 'Exception', 'Risk Level', 'Amount', 'Review Status'],
+
+                f.map((x, i) => [
+
+                    esc(x.r.id),
+
+                    esc(x.type),
+
+                    '<span class="risk">' +
+                    esc(x.risk) +
+                    '</span>',
+
+                    money(x.r.amount),
+
+                    resolved.has(x.r.id + x.type)
+
+                        ? 'Reviewed'
+
+                        : '<button onclick="review(' +
+                            i +
+                            ')">Mark Reviewed</button>'
+                ])
+            ) +
+
+            '</section>';
+    }
+
+// ==========================================
+// BANK RECONCILIATION
+// ==========================================
+
+    if (p === 'reconcile') {
+
+        h = '<section>' +
+
+            '<h2>Bank Reconciliation Center</h2>' +
+
+            '<p>Upload bank transactions using the same CSV format. ' +
+            'The engine matches exact dates and signed amounts ' +
+            'on a one-to-one basis.</p>' +
+
+            '<input type="file" accept=".csv" ' +
+            'onchange="load(this,true)">' +
+
+            '<div class="grid">' +
+
+            '<div class="tile">Bank Entries<strong>' +
+            bank.length.toLocaleString() +
+            '</strong></div>' +
+
+            '<div class="tile">Unmatched Ledger<strong>' +
+            m.unmatched.length +
+            '</strong></div>' +
+
+            '<div class="tile">Unmatched Bank<strong>' +
+            m.extra +
+            '</strong></div>' +
+
+            '</div>' +
+
+            '<h3>Unmatched Ledger Transactions</h3>' +
+
+            table(
+                ['ID', 'Date', 'Vendor', 'Invoice', 'Amount'],
+                m.unmatched.slice(0, 100).map(tx)
+            ) +
+
+            '<p><small>Ambiguous matches require manual review. ' +
+            'Matching does not independently verify settlement.</small></p>' +
+
+            '</section>';
+    }
+
+// ==========================================
+// MONTH-END CLOSING MANAGEMENT
+// ==========================================
+
+    if (p === 'close') {
+
+        let percent = Math.round(
+            checks.size / tasks.length * 100
+        );
+
+        h = '<section>' +
+
+            '<h2>Month-End Closing Center</h2>' +
+
+            '<p><strong>' + percent +
+            '% Complete</strong></p>' +
+
+            '<progress style="width:100%;height:25px;" ' +
+            'value="' + checks.size +
+            '" max="' + tasks.length +
+            '"></progress>' +
+
+            '<p>' + checks.size +
+            ' of ' + tasks.length +
+            ' tasks completed.</p>' +
+
+            tasks.map((t, i) =>
+
+                '<p><label><input type="checkbox" ' +
+
+                (checks.has(i) ? 'checked' : '') +
+
+                ' onchange="toggle(' +
+                i +
+                ',this.checked)"> ' +
+
+                t +
+
+                '</label></p>'
+
+            ).join('') +
+
+            '</section>';
+    }
+
+// ==========================================
+// SESSION ACTIVITY LOG
+// ==========================================
+
+    if (p === 'log') {
+
+        h = '<section>' +
+
+            '<h2>Activity & Audit Log</h2>' +
+
+            '<p>Track actions performed during the current session.</p>' +
+
+            table(
+                ['Timestamp (UTC)', 'Action'],
+                logs.map(r => r.map(esc))
+            ) +
+
+            '<p><small>Demonstration log only. ' +
+            'Not permanent or tamper-resistant.</small></p>' +
+
+            '</section>';
+    }
+
+    document.getElementById('content').innerHTML = h;
+}
+
+// ==========================================
+// EXCEPTION REVIEW
+// ==========================================
+
+function review(i) {
+
+    let x = findings()[i];
+
+    resolved.add(x.r.id + x.type);
+
+    log('Reviewed ' + x.r.id + ': ' + x.type);
+
+    view(page);
+}
+
+// ==========================================
+// MONTH-END TASK MANAGEMENT
+// ==========================================
+
+function toggle(i, checked) {
+
+    checked
+        ? checks.add(i)
+        : checks.delete(i);
+
+    log(
+        tasks[i] + ': ' +
+        (checked ? 'Completed' : 'Reopened')
+    );
+
+    view(page);
+}
+
+// ==========================================
+// CSV PARSER
+// ==========================================
+
+function parse(s) {
+
+    let result = [];
+    let row = [];
+    let value = '';
+    let quoted = false;
+
+    for (let i = 0; i < s.length; i++) {
+
+        let c = s[i];
+
+        if (c === '"') {
+
+            if (quoted && s[i + 1] === '"') {
+
+                value += '"';
+                i++;
+
+            } else {
+
+                quoted = !quoted;
+            }
+
+        } else if (!quoted && c === ',') {
+
+            row.push(value);
+            value = '';
+
+        } else if (!quoted && c === '\n') {
+
+            row.push(value.replace(/\r$/, ''));
+
+            result.push(row);
+
+            row = [];
+            value = '';
+
+        } else {
+
+            value += c;
+        }
+    }
+
+    if (quoted) {
+        throw Error('Unclosed CSV quote');
+    }
+
+    if (value || row.length) {
+
+        row.push(value.replace(/\r$/, ''));
+
+        result.push(row);
+    }
+
+    return result;
+}
+
+// ==========================================
+// CSV IMPORT AND VALIDATION
+// ==========================================
+
+async function load(el, isBank) {
+
+    try {
+
+        if (!el.files.length) return;
+
+        let a = parse(
+            (await el.files[0].text())
+            .replace(/^\uFEFF/, '')
+        );
+
+        if (!a.length) {
+            throw Error('The CSV file is empty.');
+        }
+
+        let head = a.shift().map(
+            x => x.trim().toLowerCase()
+        );
+
+        let keys = [
+            'id',
+            'date',
+            'vendor',
+            'invoice',
+            'amount'
+        ];
+
+        if (keys.some(k => !head.includes(k))) {
+            throw Error('Missing required CSV columns.');
+        }
+
+        let ids = new Set();
+
+        let data = a
+
+            .filter(r => r.some(x => x.trim()))
+
+            .map((r, i) => {
+
+                let o = Object.fromEntries(
+
+                    keys.map(k => [
+
+                        k,
+
+                        (r[head.indexOf(k)] || '').trim()
+
+                    ])
+                );
+
+                if (
+
+                    !o.id ||
+
+                    ids.has(o.id) ||
+
+                    !/^\d{4}-\d{2}-\d{2}$/.test(o.date) ||
+
+                    !o.amount ||
+
+                    !Number.isFinite(Number(o.amount))
+
+                ) {
+
+                    throw Error(
+                        'Invalid or duplicate record at row ' +
+                        (i + 2)
+                    );
+                }
+
+                ids.add(o.id);
+
+                o.amount = Math.round(
+                    Number(o.amount) * 100
+                ) / 100;
+
+                return o;
+            });
+
+        if (isBank) {
+
+            bank = data;
+
+        } else {
+
+            rows = data;
+            resolved.clear();
+        }
+
+        log(
+            'Imported ' +
+            data.length +
+            (isBank ? ' bank' : ' ledger') +
+            ' records'
+        );
+
+        document.getElementById('status').textContent =
+            'Import successful: ' +
+            data.length +
+            ' records loaded.';
+
+        view(page);
+
+    } catch (e) {
+
+        document.getElementById('status').textContent =
+            e.message;
+    }
+}
+
+// ==========================================
+// CSV REPORT GENERATOR
+// ==========================================
+
+function download(name, data) {
+
+    let csv = data.map(r =>
+
+        r.map(v => {
+
+            let safeValue =
+
+                typeof v === 'string' &&
+                /^[=+\-@\t\r]/.test(v)
+
+                ? "'" + v
+
+                : v;
+
+            return '"' +
+
+                String(safeValue).replace(/"/g, '""') +
+
+                '"';
+
+        }).join(',')
+
+    ).join('\r\n');
+
+    let url = URL.createObjectURL(
+
+        new Blob([csv], {
+            type: 'text/csv;charset=utf-8;'
+        })
+
+    );
+
+    let a = document.createElement('a');
+
+    a.href = url;
+    a.download = name;
+
+    a.click();
+
+    setTimeout(
+        () => URL.revokeObjectURL(url),
+        1000
+    );
+}
+
+// ==========================================
+// EXPORT GENERAL LEDGER
+// ==========================================
+
+function exportRows() {
+
+    download('auditflow-ledger.csv', [
+
+        ['id', 'date', 'vendor', 'invoice', 'amount'],
+
+        ...rows.map(r => [
+
+            r.id,
+            r.date,
+            r.vendor,
+            r.invoice,
+            r.amount
+
+        ])
+    ]);
+
+    log('Exported general ledger report');
+}
+
+// ==========================================
+// EXPORT FINANCIAL EXCEPTIONS
+// ==========================================
+
+function exportFindings() {
+
+    download('auditflow-exceptions.csv', [
+
+        ['id', 'rule', 'risk', 'amount', 'reviewed'],
+
+        ...findings().map(x => [
+
+            x.r.id,
+            x.type,
+            x.risk,
+            x.r.amount,
+            resolved.has(x.r.id + x.type)
+
+        ])
+    ]);
+
+    log('Exported financial exception report');
+}
+
+// ==========================================
+// INITIALIZE APPLICATION
+// ==========================================
+
+demo();
+
+</script>
+
+</body>
+</html>
